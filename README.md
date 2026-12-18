@@ -7,7 +7,7 @@
 
 [![base](https://img.shields.io/badge/base-v0.13.0-orange)](CHANGELOG.md) ![board](https://img.shields.io/badge/board-OPD2409%20(24924)-blue) ![macOS](https://img.shields.io/badge/macOS-27.3-lightgrey) [![license](https://img.shields.io/badge/license-BSD--2--Clause--Patent-blue)](LICENSES/)
 
-[English](README.en.md) · [上游更新日志](CHANGELOG.md) · [历史实测版](https://github.com/kurokuroneko/onepluspad-2pro-macos/tree/3e4149d)
+[English](README.en.md) · [上游更新日志](CHANGELOG.md) · [实测源码](https://github.com/kurokuroneko/onepluspad-2pro-macos/tree/e3018b249bf4ca93cd26e892d637dff8132924e7)
 
 </div>
 
@@ -15,12 +15,14 @@
 
 本分支基于 [yzddmr6 v0.13.0](https://github.com/yzddmr6/onepluspad-2pro-macos/releases/tag/v0.13.0)，沿用 [cescqh-cloud 的 OPPO 适配](https://github.com/cescqh-cloud/pad4pro-macos/tree/87e774d)。感谢原作者与贡献者。
 
-**当前为源码预览版，尚未完成 OPPO 全量构建或实机启动验证。** 上一个实测版本为 v0.12.2，在一台 16 GB + 512 GB 的 OPD2409 上验证过 macOS 桌面、USB SSH、电池遥测及默认启动 ColorOS。
+**已在一台 16 GB + 512 GB 的 OPD2409 上启动 macOS 27.3 正式版（26C62）并进入桌面。** 本次从三系统 v0.12.2 只重装 macOS。试启动和正式启动时，串口日志均确认 Finder、Dock 和 WindowServer 正常运行。安装器已完整回读并校验 `boot_a`。分区表保持不变，启动菜单仍默认进入 ColorOS。安装后未复测 ColorOS、Ubuntu 和 Android Root。
+
+本次在 WSL2 中用本地调整的 QEMU TCG 软件模拟处理 APFS，通过 Windows USB 适配脚本安装。这些主机端调整未合入本分支，以下标准构建仍需 KVM。
 
 | 本版变化 | 对 OPPO 的影响 |
 | --- | --- |
 | macOS 27.3 正式版 26C62 | 从 v0.12.x 跨版本升级需要重装 macOS |
-| 开机读取 ABL 设备树 | 构建前无需导出内存表。已离线解析一台 16 GB OPD2409 的设备树，未验证其他规格 |
+| 开机读取 ABL 设备树 | 构建前无需导出内存表。仅实测 16 GB 机型 |
 | 低电量模式、Turnip 更新 | 已合入上游代码，功耗和图形性能尚未实测 |
 
 ## 构建前检查
@@ -38,7 +40,7 @@ python3 tools/build bundle --board opd2409 --from-source \
 
 ## 已有双系统或三系统
 
-**请先备份。全新安装会清除全部用户数据，只重装 macOS 也会清空 macOS 文件和设置。** v0.12.x 不能用 `tools/install update` 升至本版。上游[只重装 macOS](docs/INSTALL.md#只重装-macos) 使用 `--keep-android-linux`，需要原安装的 Android 备份、相同布局和匹配的分区容量。该流程尚未在本版 OPPO 上实测。预览必须显示 `PLAN GPT unchanged`，若有擦除 userdata 或 metadata 的计划，请立即停止。
+**请先备份。全新安装会清除全部用户数据，只重装 macOS 也会清空 macOS 文件和设置。** v0.12.x 不能用 `tools/install update` 升至本版。上游[只重装 macOS](docs/INSTALL.md#只重装-macos) 使用 `--keep-android-linux`，需要原安装的 Android 备份、相同布局和匹配的分区容量。预览必须显示 `PLAN GPT unchanged`，若有擦除 userdata 或 metadata 的计划，请立即停止。
 
 ## 历史资料
 

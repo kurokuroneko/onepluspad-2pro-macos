@@ -7,7 +7,7 @@
 
 [![base](https://img.shields.io/badge/base-v0.13.0-orange)](CHANGELOG.md) ![board](https://img.shields.io/badge/board-OPD2409%20(24924)-blue) ![macOS](https://img.shields.io/badge/macOS-27.3-lightgrey) [![license](https://img.shields.io/badge/license-BSD--2--Clause--Patent-blue)](LICENSES/)
 
-[中文](README.md) · [Upstream changelog](CHANGELOG.en.md) · [Last device-tested revision](https://github.com/kurokuroneko/onepluspad-2pro-macos/tree/3e4149d)
+[中文](README.md) · [Upstream changelog](CHANGELOG.en.md) · [Tested source revision](https://github.com/kurokuroneko/onepluspad-2pro-macos/tree/e3018b249bf4ca93cd26e892d637dff8132924e7)
 
 </div>
 
@@ -15,12 +15,14 @@
 
 Based on [yzddmr6 v0.13.0](https://github.com/yzddmr6/onepluspad-2pro-macos/releases/tag/v0.13.0) and [cescqh-cloud's OPPO port](https://github.com/cescqh-cloud/pad4pro-macos/tree/87e774d). Thanks to both authors and all contributors.
 
-**Source preview. A full build and a device boot are still unverified.** v0.12.2 was tested on one 16 GB + 512 GB OPD2409 for desktop boot, USB SSH, battery telemetry and ColorOS as the default.
+**macOS 27.3 (26C62) reached the desktop on one 16 GB + 512 GB OPD2409.** We reinstalled macOS over v0.12.2 on a triple-boot device. Both the trial boot and the final boot reached Finder, Dock and WindowServer. The installer verified the full `boot_a` readback. The GPT and ColorOS default menu entry were preserved. We did not retest ColorOS, Ubuntu or Android root after installation.
+
+The build used a local QEMU TCG configuration for APFS under WSL2 and a Windows USB adapter for installation. These host-specific changes are outside this branch. The standard build below requires KVM.
 
 | Change | OPPO status |
 | --- | --- |
 | macOS 27.3 release 26C62 | Requires reinstalling macOS from v0.12.x |
-| RAM layout from the live ABL device tree | No memory export required. Offline parsing checked on a saved 16 GB OPD2409 tree only |
+| RAM layout from the live ABL device tree | No memory export required. Tested on the 16 GB model only |
 | Low Power Mode and Turnip updates | Source merged, power and graphics untested |
 
 ## Source preflight
@@ -38,7 +40,7 @@ python3 tools/build bundle --board opd2409 --from-source \
 
 ## Existing dual or triple boot
 
-**Back up first. A fresh install erases all user data. Reinstalling macOS alone erases macOS files and settings.** The v0.12.x system disk is incompatible with `tools/install update`. The upstream [macOS-only reinstall](docs/INSTALL.en.md#reinstalling-macos-only) uses `--keep-android-linux` and requires the original Android backup and matching layout and sizes. This path remains untested on this OPPO release. Stop unless the preview shows `PLAN GPT unchanged` and no userdata or metadata erase.
+**Back up first. A fresh install erases all user data. Reinstalling macOS alone erases macOS files and settings.** The v0.12.x system disk is incompatible with `tools/install update`. The upstream [macOS-only reinstall](docs/INSTALL.en.md#reinstalling-macos-only) uses `--keep-android-linux` and requires the original Android backup and matching layout and sizes. Stop unless the preview shows `PLAN GPT unchanged` and no userdata or metadata erase.
 
 ## Historical references
 
