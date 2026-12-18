@@ -1,165 +1,204 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause-Patent -->
 <div align="center">
 
-# 一加平板 2 Pro 运行原生 macOS
+# OPPO Pad 4 Pro（OPD2409）运行原生 macOS
 
-**你的下一台 Mac，何必是 Mac**
+**OPPO Pad 4 Pro（`OPD2409` / `OP615CL1`，Project ID `24924`）独立适配分支**
 
-一加平板 2 Pro 直接运行 macOS，支持触控、压感手写笔和磁吸键盘，骁龙 8 至尊版的 CPU 性能介于 Apple M2 与 M3 之间。
+[![base](https://img.shields.io/badge/base-v0.12.2-orange)](CHANGELOG.md) ![board](https://img.shields.io/badge/board-OPD2409%20(24924)-blue) ![macOS](https://img.shields.io/badge/macOS-27.3-lightgrey) [![license](https://img.shields.io/badge/license-BSD--2--Clause--Patent-blue)](LICENSES/)
 
-[![release](https://img.shields.io/badge/release-v0.10.3_preview-orange)](CHANGELOG.md) ![macOS](https://img.shields.io/badge/macOS-27.3-lightgrey) [![license](https://img.shields.io/badge/license-BSD--2--Clause--Patent-blue)](LICENSES/)
-
-[亮点](#亮点) · [支持状态](#支持状态) · [安装](#安装) · [常见问题](#常见问题) · [工作原理](#工作原理) · [赞助](#赞助) · [English](README.en.md)
+[重要声明](#重要声明不与一加平板-2-pro-通用) · [与原版对比](#与原版-v0100-的关键差异) · [改动明细](#本项目具体改动明细按模块划分) · [实机验证](#实机验证状态) · [构建与安装](#构建与安装) · [审计文档](#审计与移植文档) · [English](README.en.md)
 
 </div>
 
-> **预览版**：部分功能仍在开发中。安装会清除平板上的全部数据，请提前备份，并阅读文末的[免责声明](#免责声明)。
+## v0.12.2 实测范围
+基于 [yzddmr6 的 v0.12.2](https://github.com/yzddmr6/onepluspad-2pro-macos/releases/tag/v0.12.2)（eb01b55），移植自 [cescqh-cloud 的 OPPO 适配](https://github.com/cescqh-cloud/pad4pro-macos/tree/87e774d)。感谢两位作者和所有贡献者。
 
-目前支持一加平板 2 Pro（OPD2413）256 GB 与 512 GB 版本（内存 12 GB 或 16 GB）。
+- 在一台 OPD2409（24924，16 GB + 512 GB）上从 v0.11.1 增量升级。已验证 macOS 27.3 桌面、USB SSH 和电池遥测，默认启动 ColorOS 保持有效。升级后未复测 Ubuntu，也未验证本版全新安装。
+- 仅发布源码。构建前请阅读 [构建说明](docs/BUILD.md) 和 [安装说明](docs/INSTALL.md)。使用本机固件和内存表，明确指定 `--board opd2409`。请勿直接刷入一加的产物。
+- 已有三系统可使用 `tools/build bundle --update-only`，布局和容量必须与原安装一致。下方双系统示例用于全新安装。若更新兼容性检查失败，请停止操作。
+- 下文 v0.10.0 对比、审计和测试记录来自原 OPPO 分支，仅描述当时状态。
 
-## 亮点
+> **预览版与数据警示**：安装会重新分区并**清除平板上的全部用户数据**（Android、Linux、macOS），请务必在操作前完成个人数据及原厂关键分区冷备份（详见 [RECOVERY_PLAN.md](RECOVERY_PLAN.md)），并阅读文末的[免责声明](#免责声明)。
 
-- **原生运行**：XNU 内核直接驱动硬件，不经过虚拟化层；八核 CPU 全部启用，性能与同机 Linux 相当。
-- **旗舰性能**：骁龙 8 至尊版，CPU 性能介于 Apple M2 与 M3 之间；Adreno 830 GPU 提供硬件图形加速。
-- **触控 macOS**：13.2 英寸 3.4K 触控屏，120 Hz 刷新率。触控 Mac 目前仅见于 Apple 的高端 MacBook Pro。
-- **高性价比**：以一台平板的价格，获得支持触控与手写笔的 macOS 设备。
-- **移动生产力**：主动笔支持压感与倾斜；磁吸键盘盖集成触控板，作为原生触控板使用，支持三指、四指手势，可用于开发、写作与日常办公。
-- **三系统共存**：Android、Ubuntu 与 macOS 可安装在同一台设备上，通过开机统一菜单或系统内的 `boot-switch` 切换。
-- **完全开源**：内核补丁、驱动与工具链全部开源，外部依赖均锁定版本与校验值，可在本地从源码完整构建。
+## 重要声明：不与一加平板 2 Pro 通用
 
-当前的功能限制见[支持状态](#支持状态)。
+本项目基于上游 [`yzddmr6/onepluspad-2pro-macos`](https://github.com/yzddmr6/onepluspad-2pro-macos) **`v0.10.0`（commit `bd4b5fc`）** 独立开发，面向 **OPPO Pad 4 Pro（国行 `OPD2409` / `OP615CL1`，Project ID `24924`）**，**与一加平板 2 Pro（`OPD2413`，Project ID `24926` / `24976`）不通用**：
 
-技术细节见公众号文章[《安卓平板移植 macOS：你的下一台 Mac，何必是 Mac？》](https://mp.weixin.qq.com/s/4pZE2k48yLtNTpnrZCMwJA)。
+- **UFS 分区几何不同**：OPD2409 的 `#14 super` 分区截止于 LBA **`3643623`**、`#15 userdata` 起始于 LBA **`3643624`**（比 OPD2413 的 `3617585` / `3617586` 大约 `101.7 MiB`），512 GB 机型 `android-macos` / `macos` 系统盘精确容量为 **`453474 MiB`**（OPD2413 为 `453578 MiB`）。
+- **严格跨机型防护**：直接混刷 OPD2413 与 OPD2409 的安装包会破坏 `super` 尾部导致原厂 Android 无法启动。本仓通过统一板级注册表 [`tools/boards.py`](tools/boards.py) 实现 **`Project ID (24924) ↔ 板级配置 (boards/opd2409) ↔ 14 个受保护分区精确边界`** 三重强绑定，跨机型刷写会被安装器零写入直接拒绝。
+- **独立内存表绑定**：不同系统/内存规格的物理内存保留区存在差异，构建与安装必须匹配本机通过 RAM installer 导出的 `ram-memory.json`（`memory_sha256` 强校验）。
 
-实机演示与开发进展发布在小红书 [yzddmr6](https://xhslink.cn/o/7ioJZ8wAado)，欢迎关注。
+---
 
-## 支持状态
+## 实机验证状态
+
+| 验证项目 | 实测结果 |
+| --- | --- |
+| 实测设备 | OPPO Pad 4 Pro（`OPD2409` / `OP615CL1`，Project ID `24924`，16 GB RAM + 512 GB UFS） |
+| 原厂基线系统 | ColorOS 17（`OPD2409_17.0.0.103(CN01)` / `OPD2409_11.F.33`），原厂 ABL（无需降级或替换 `abl_a`） |
+| 验证布局 | **`android-macos` 双系统**（`userdata` `16 GiB` + `macos_esp` `1 GiB` + `macos_nvram` `8 MiB` + `macos` `442.86 GiB`） |
+| RAM 探针与试跑 | 主线 Linux 7.4.0 RAM installer、本机 `ram-memory.json` 导出、v2 Stage 0 + UEFI 试跑进入 macOS 27.3 桌面与 PMIC SDAM2 守卫归零 `(0,0,0,0)` 全部实机通过 |
+| 正式安装与开机 | 10/10 产物 SHA-256 校验、GPT 改写、双系统 `boot_a` 全量 96 MiB 读回校验与 UniXNU 图形菜单冷启动全部通过 |
+
+### 系统能力概览（继承上游 `v0.10.0`）
 
 ✅ 支持　🟡 部分支持　❌ 暂不支持
 
 | 状态 | 功能 | 说明 |
 | :---: | --- | --- |
-| ✅ | 系统 | macOS 27.3 开发者测试版，开机直接进入桌面；支持运行 arm64 应用，包括 ad-hoc 签名的应用 |
-| ✅ | 性能 | 八核 CPU 全部启用；16 GB 内存机型可用约 14.8 GiB |
-| ✅ | 存储 | 安装于设备内置存储，数据在重启后保留 |
-| ✅ | 显示与图形 | Adreno 830 硬件加速，120 Hz 刷新率，支持硬件光标与[五档 HiDPI 缩放](docs/hidpi.md) |
-| ✅ | 亮度与旋转 | 支持亮度调节、原生自动亮度与四个方向自动旋转，触控方向随之调整；状态栏菜单里可以锁定屏幕方向 |
-| ✅ | 触控屏 | 原生多点触控，支持手指直接操作、惯性滚动、双指缩放与多指手势；取下键盘盖且无外接键盘时自动显示屏幕键盘，接回时自动收起，锁屏和登录窗口也可用 |
-| ✅ | 手写笔 | 支持书写、压感与倾斜；吸附在平板上时为手写笔充电 |
-| ✅ | 键盘盖 | 键盘按 Mac 键位工作（空格两侧是 Command，外侧是 Option，放大镜键当 fn），媒体键、Caps Lock 指示灯与触控板 |
-| ✅ | 触控板 | 键盘盖触控板以原生触控板工作：轻点、拖移、辅助点按、惯性滚动、缩放；三指或四指切换桌面、打开调度中心；可在系统设置的“触控板”里调整 |
-| ✅ | Wi‑Fi | 通过系统 Wi‑Fi 菜单连接 5 GHz 的开放、WPA2 与 WPA3 网络 |
-| ✅ | 音频 | 六扬声器播放；内置双麦克风录音，48 kHz 双声道 |
-| ✅ | 电池与充电 | 显示电量，低电量时提示并在电量耗尽前自动进入睡眠；原装 67 W SUPERVOOC 充电器与支持 PPS 的 USB PD 充电器经两颗电荷泵直充，其他 USB PD 与 QC 充电器以 9 V 充电；充满后自动停止，充电电压与电流随电芯温度调整。电脑 USB 口供电不足，连接时电量仍会下降 |
-| 🟡 | 睡眠与唤醒 | 支持深度睡眠，睡眠时芯片核心电源域断电，屏幕和显示链路关闭；唤醒后 Wi‑Fi 自动重连；合上键盘盖时熄屏。睡眠时只能用电源键唤醒，系统安排的定时唤醒暂不生效 |
-| ✅ | 温度保护 | 读取硬件温度，过热时自动降频 |
-| 🟡 | 相机 | 前摄是系统摄像头，FaceTime、Photo Booth、浏览器等应用均可调用；后摄只能通过 ErhaiCamera 应用拍照；固定焦点 |
-| ✅ | 手电筒 | 在终端运行 `erhai-torch on` 开启，`erhai-torch off` 关闭 |
-| ✅ | 多系统 | 可与 Ubuntu、Android 共存；通过 UniXNU 中英双语触控图形启动菜单、状态栏或 `boot-switch` 切换 |
-| ✅ | 状态栏 | 图标化顶栏；展开面板显示 CPU、内存、充电协议与功率及全量硬件参数；一键重启到 Ubuntu 或 Android；检查更新 |
-| 🟡 | USB-C 外设 | 支持外接 USB 设备与扩展坞（键盘、鼠标、U 盘等），支持 5 V OTG 供电与带独立供电的扩展坞；接入部分扩展坞或有线键鼠可能触发硬件复位 |
-| ✅ | 蓝牙 | 支持经典蓝牙与低功耗蓝牙，可配对键盘、鼠标与耳机，配对信息在重启后保留 |
-| 🟡 | AirDrop | 可与附近的 Mac、iPhone 双向收发文件；使用时需在平板上退出 Apple 账户，只能以“所有人”模式经 6 位配对码连接 |
-| ✅ | 视频播放 | H.264、HEVC（8 位、10 位）、VP9 与 AV1 硬件解码，含 4K，经 VideoToolbox 提供给应用；Safari 默认使用，Chrome 159 及以上的 H.264 视频也走硬件解码；Chrome 158 及更早版本使用软件解码 |
-| ✅ | 视频编码 | H.264（avc1）、HEVC 8 位（hvc1）与 HEVC 10 位 Main 10（P010）硬件编码，支持 640×480 至 4K，经 VideoToolbox 提供给系统与应用 |
-| ✅ | Apple 账户与 iCloud | 可登录 Apple 账户、App Store 与基础 iCloud 服务（推送、日历、查找、iCloud 云盘等）；暂不支持依赖 Apple 安全芯片的高级数据保护 |
-| ❌ | 外接显示器 | 暂不支持画面输出 |
-| ❌ | 系统在线更新、FileVault | 暂不支持 |
-| ❌ | x86 应用 | 仅支持 arm64 应用 |
+| ✅ | 系统与性能 | 原生运行 macOS 27.3（无虚拟化），骁龙 8 至尊版八核 CPU 全启用，16 GB 机型可用约 14.8 GiB |
+| ✅ | 显示与触控 | Adreno 830 硬件加速，13.2 英寸 3392×2400 120 Hz，原生多点触控、亮度/自动亮度与四向旋屏 |
+| ✅ | 通信与外设 | Wi-Fi（WCN7860）、蓝牙、六扬声器播放与双麦录音、原装磁吸键盘盖/触控板、主动压感手写笔 |
+| ✅ | 多系统共存 | 支持 `macos`、`android-macos`、`linux-macos`、`android-linux-macos` 四种布局，通过 UniXNU 菜单（标题 `OPPO Pad 4 Pro`）或 `boot-switch` 切换 |
+| 🟡 | 睡眠 / 相机 / USB-C | 支持深度睡眠（电源键唤醒）、ErhaiCamera 拍照、部分 USB-C 外设与 OTG |
+| ❌ | 限制项 | 暂不支持外接显示器、系统在线更新、FileVault、x86 应用与依赖 Apple 安全芯片的高级数据保护 |
 
-**后续计划**：定时唤醒；外接显示器。
+---
 
-## 安装
+## 与原版 v0.10.0 的关键差异
 
-### 让 AI 助手引导安装或升级
+下表列出本项目与上游 [`yzddmr6/onepluspad-2pro-macos`](https://github.com/yzddmr6/onepluspad-2pro-macos) `v0.10.0`（commit `bd4b5fc`）在硬件参数、安装机制与工程实现上的核心不同：
 
-如果你习惯使用 AI 编程助手，可以直接把下面这行发给它（详情见 [AI Agent 安装、升级与恢复契约](docs/AGENT-INSTALL.md)）：
+| 对比维度 | 原版 `onepluspad-2pro-macos (v0.10.0)` | 本项目 `pad4pro-macos (OPD2409)` |
+| --- | --- | --- |
+| **目标机型** | 一加平板 2 Pro（`OPD2413` / `erhai`） | **OPPO Pad 4 Pro（`OPD2409` / `OP615CL1`）**（同时保留上游 `erhai` 未破坏） |
+| **Project ID 绑定** | 硬编码允许 `24926` / `24976` | 新增板级注册表强隔离：`opd2409` 唯一绑定 **`24924`**，`erhai` 保持 `24926` / `24976` |
+| **`#14 super` 结束 LBA** | `3617585` | **`3643623`**（大 26,038 个 4 KiB 扇区，约大 `101.7 MiB`） |
+| **`#15 userdata` 起始 LBA** | `3617586` | **`3643624`**（跨机型混刷会直接破坏 `super` 尾部） |
+| **512 GB `macos` 系统盘容量** | `macos`/`android-macos`: `453578 MiB`<br>`linux-macos`/`android-linux-macos`: `226273 MiB` | `macos`/`android-macos`: **`453474 MiB`**（少 104 MiB）<br>`linux-macos`/`android-linux-macos`: **`226225 MiB`**（少 48 MiB） |
+| **构建与脚本板级配置** | 全仓 20+ 处硬编码 `boards/erhai/board.toml` | 全部解耦为 `--board <id>` / `ERHAI_BOARD`，`--board opd2409` 全链路贯通 |
+| **安装包跨机型防混刷** | `install.json` 无 `board` / `project_ids` 字段 | `install.json` 写入 `board` 与 `project_ids`；旧版无 `board` 包默认绑定 `erhai` 并拒绝刷入 OPD2409 |
+| **系统与菜单标识** | ADT `product-name` 与 UniXNU 标题为 `OnePlus Pad 2 Pro` | ADT `product-name` 与 UniXNU 启动菜单标题为 **`OPPO Pad 4 Pro`** |
+| **ColorOS 17 ABL 试跑** | 直接对 Android v4 `boot-target.img` 执行 `fastboot boot`，在 ColorOS 17 ABL 上报 `Invalid Parameter` 失败 | 自动识别 v4 `Invalid Parameter` 并用同份 `stage0` + `uefi-esp` 生成匹配 Android v2 试跑镜像，完整执行 PMIC SDAM2 `(0,0,0,0)` 启动健康检验 |
+| **大分区串口下载稳定性** | 单次连续 `gzip \| base64` 吐出整个 96 MiB 分区，在 Windows `usbser.sys` 下易缓冲溢出丢包 | 升级为 **512 KiB 分片 + 逐片 SHA-256 校验 + 最多 3 次自动重试 + 整包校验** |
+| **Windows 检出构建防护** | 无 LF 强制约束，Windows `autocrlf=true` 会导致 RAM installer `init` 含 `CRLF` 触发 `panic=10` | 新增 `.gitattributes` 纯 LF 规则 + `installer-build` LF 规范化与 `runnable()` CRLF 硬拒门禁 |
+| **核心内核与驱动** | XNU 27.3 补丁 + SM8750/Adreno 830/WCN7860/触控/音频/电源/相机原生驱动 | **与上游 `v0.10.0` 保持完全一致**（实机审计确认 15 项板载固件中 13 项字节级一致，I2C 芯片全同源） |
 
-```text
-请先完整阅读 https://raw.githubusercontent.com/yzddmr6/onepluspad-2pro-macos/v0.10.3/docs/AGENT-INSTALL.md，逐项向我确认机型容量（256/512 GB、12/16 GB）、安装还是无损升级、目标系统布局与自定义分区大小，确认后再帮我在当前主机构建并刷入一加平板 2 Pro 原生 macOS。
+---
+
+## 本项目具体改动明细（按模块划分）
+
+基于 `v0.10.0` 共涉及 4 个主题提交，改动按模块清晰隔离，**未修改任何上游驱动逻辑或 `boards/erhai/` 原始配置**：
+
+### 1. 独立板级配置（新增 `boards/opd2409/`）
+- [`boards/opd2409/board.toml`](boards/opd2409/board.toml)：独立定义 `[board]`（`id="opd2409"`, `model="OPD2409"`, `device_code="OP615CL1"`, `product_name="OPPO Pad 4 Pro"`）、`[adt.product.string]` 及经实机 Root 6-LUN GPT 字节级核验的 `[installer]` 几何与 14 个受保护分区；硬件参数段与 `erhai` 同步并受离线防漂移测试保护。
+- [`boards/opd2409/opd2409.dts`](boards/opd2409/opd2409.dts)、[`boards/opd2409/gop.toml`](boards/opd2409/gop.toml)、[`boards/opd2409/PanelReset.h`](boards/opd2409/PanelReset.h)：独立的设备树入口、GOP 帧缓冲配置与面板复位头文件。
+
+### 2. 板级注册表与防混刷隔离
+- **新增 [`tools/boards.py`](tools/boards.py)**：自动发现 `boards/*/` 板级目录，强制校验各板级 `project_ids` 互斥无重叠，提供 `resolve_board()`、`board_for_project_id()` 与 `match_device()`（强制校验 `oplusboot.prjname` + 实时 DT `model`）。
+- **改造 [`tools/installer/layout.py`](tools/installer/layout.py)**：移除写死的全局 `CFG` 单板常量，改为按板级动态加载受保护分区、`userdata_first_lba`、`disk_sectors` 与容量计算。
+- **改造 [`tools/installer-pack`](tools/installer-pack)**：新增 `--board` 参数，并在生成的 `install.json` 中固化 `board` 与 `project_ids`。
+- **改造 [`tools/installer/main.py`](tools/installer/main.py)**：
+  - 新增 `--board` 参数；强制校验 `--board`、安装包 `install.json`、实机 `oplusboot.prjname`、`MODEL` 与 14 分区受保护表五方一致；
+  - 兼容缺失 `board` 字段的旧版 OPD2413 安装包（默认绑定 `erhai`，连接 OPD2409 时零写入拒绝）。
+
+### 3. 全链路构建、启动菜单与驱动脚本多板级解耦（23 个文件）
+- **构建入口与固件工具**：[`tools/build`](tools/build)、[`tools/boot-build-kc.py`](tools/boot-build-kc.py)、[`tools/erhai-memory.py`](tools/erhai-memory.py)、[`tools/fw-prepare-diagnostic.py`](tools/fw-prepare-diagnostic.py)、[`boot/menu/config.py`](boot/menu/config.py)（使 `unixnu.toml` 标题随绑定板级自动生成 `OPPO Pad 4 Pro`）。
+- **构建辅助与驱动编译脚本**：`tools/build-support/{audio,desktop,drivers,kernel,rotate,turnip,utilities,volumes,wifi-kexts,wifi}.py`、`image/{build_volumes,root_inputs,seed_settings}.py`、`drivers/{board/erhai/keyboard,soc/audio,soc/audio-output,soc/power,soc/power/pump}/compile.py` 全部改为通过 `tools/boards.py` 解析当前 `ERHAI_BOARD`。
+
+### 4. ColorOS 17 ABL 试跑兼容与跨平台传输加固
+- **ColorOS 17 v4 `fastboot boot` 自动回退（[`tools/installer/main.py`](tools/installer/main.py)）**：`verify_boot_target()` 在 `fastboot boot boot-target.img` 触发 ColorOS 17 ABL 的 `Invalid Parameter` 时，自动调用 `tools/boot-hook.py --no-android` 使用同份 `stage0.bin` + `uefi-esp.img` 构建匹配 Android v2 试跑镜像 `boot-v2-trial.img` 完成试跑，并继续严格校验 PMIC SDAM2 `(0,0,0,0)` 健康状态。
+- **512 KiB 分片 SHA-256 串口下载（[`tools/installer/transport.py`](tools/installer/transport.py)）**：将 `Serial.download()` 改为在平板 `/run` 压缩后按 512 KiB 分片读取、逐片校验 SHA-256（失败最多重试 3 次）并核对整包 gzip 与外层 SHA-256，消除 Windows `usbser.sys` 接收 96 MiB `boot_a`/`vendor_boot_a` 时的丢包。
+- **initramfs 纯 `LF` 防护（[`.gitattributes`](.gitattributes)、[`tools/installer-build`](tools/installer-build)）**：强制文本文件 `eol=lf`，并在打包 initramfs 时标准化脚本行尾且在 `runnable()` 中拒绝任何含 `\r` 的 shebang。
+
+### 5. 离线测试套件与实机审计文档
+- **新增 [`tests/installer/test_opd2409_port.py`](tests/installer/test_opd2409_port.py)**（13 项离线测试，全部通过）：覆盖板级互斥、共享硬件段防漂移、菜单标题绑定、initramfs 纯 LF 校验、OPD2409 四种布局与自定义容量、跨机型（OPD2413 ↔ OPD2409）几何与 Project ID 拒绝、旧版包拒绝、序列号不匹配拒绝，以及 ColorOS 17 ABL v2 试跑回退校验。
+- **新增 4 份实机移植文档**：[DEVICE_AUDIT.md](DEVICE_AUDIT.md)、[HARDWARE_DIFF.md](HARDWARE_DIFF.md)、[PORTING_PLAN.md](PORTING_PLAN.md)、[RECOVERY_PLAN.md](RECOVERY_PLAN.md)；移除上游赞助收款文件（`SPONSORS.md` 与赞赏/公众号二维码图片）。
+
+### 6. 与原版保持不变的部分
+- XNU 27.3 内核源码补丁序列（`kernel/`）、Apple 镜像组装与签名/信任缓存流水线、Turnip/Metal 图形栈、全部 SM8750 与板级硬件驱动源码（GPU、DPU、Wi-Fi、蓝牙、音频、充电、触控、手写笔、键盘盖、传感器、相机、睡眠）、上游 `boards/erhai/` 配置及全部 `pins/*.lock.toml` 锁定依赖均保持与 `v0.10.0` 一致。
+
+---
+
+## 构建与安装
+
+完整依赖环境与 Apple SDK/KDK 准备方法见 [docs/BUILD.md](docs/BUILD.md) 与 [docs/INSTALL.md](docs/INSTALL.md)。构建主机需 x86_64 Linux（或 Windows + WSL2 原生 `ext4` 虚拟盘，至少预留 100 GiB 空间与 12 GB+ 内存/Swap），以及你本地从 Apple Developer Downloads 获取的 `Xcode 26.5`、`Xcode 26.1` 与 `KDK 26.5.2 (25F84)`。
+
+### 1. 构建 RAM Installer 并零写入提取本机内存表
+> **重要**：必须使用 RAM installer 实机导出的内存表作为 `erhai-memory.json`，不可直接拿 Android 下 `/sys/firmware/fdt` 的转换文件替代，否则安装时 `check_memory()` 会因低位保留区差异拒绝写入。
+
+```sh
+python3 tools/installer-build --board opd2409 \
+  --inputs /path/to/inputs \
+  --output /path/to/ram-installer
+
+python3 tools/install inspect --board opd2409 \
+  --serial <DEVICE_SERIAL> \
+  --installer-image /path/to/ram-installer/installer.img \
+  --memory-output /path/to/inputs/erhai-memory.json
 ```
 
-**准备**
+### 2. 构建 OPD2409 安装包
+```sh
+# 零构建前置预检
+python3 tools/build bundle --board opd2409 \
+  --inputs /path/to/inputs \
+  --output /path/to/build \
+  --layout android-macos \
+  --dry-run
 
-- 一加平板 2 Pro（OPD2413）256 GB 或 512 GB 版本（内存 12 GB 或 16 GB），已解锁 Bootloader
-- x86_64 Linux 主机（Apple Silicon Mac 暂不能构建系统盘），已安装 Docker（至少分配 8 核 CPU），预留 75 GiB 构建空间，完整要求见[构建](docs/BUILD.md)
-- Apple 账户（免费账户即可），用于从 Apple 开发者网站下载 Xcode SDK 与内核调试套件（KDK），存放位置见[构建](docs/BUILD.md)
-- USB-C 数据线
-- 本仓库[最新 Release](https://github.com/yzddmr6/onepluspad-2pro-macos/releases/latest) 的源码（`git clone --branch <版本标签>`）；`dev` 分支是开发中的版本，不用于安装
+# 正式构建（产物位于 /path/to/build/bundle-android-macos）
+python3 tools/build bundle --board opd2409 \
+  --inputs /path/to/inputs \
+  --output /path/to/build \
+  --layout android-macos
+```
 
-> 安装将**清除平板上的全部数据**（Android、Linux、macOS），请提前备份。
+### 3. 只读预览与正式安装
+> 正式安装会重新分区并清空全部用户数据，首次安装生成的 `--work/backup/` 目录请永久妥善离线保存，切勿覆盖或上传网络。
 
-将平板置于 fastboot 模式，并通过数据线连接主机。`DEVICE_SERIAL` 为 `fastboot devices` 显示的序列号。
+```sh
+# 第一步：只读预览（不写入任何数据，核对 GPT 与全部 PLAN）
+python3 tools/install --board opd2409 \
+  --serial <DEVICE_SERIAL> \
+  --bundle /path/to/build/bundle-android-macos \
+  --layout android-macos \
+  --work /path/to/private-install
 
-1. **构建安装包**：`--layout` 可选 `macos`（仅安装 macOS）、`android-macos`、`linux-macos` 或 `android-linux-macos`。
+# 第二步：确认预览无误后执行正式刷入
+python3 tools/install --board opd2409 \
+  --serial <DEVICE_SERIAL> \
+  --bundle /path/to/build/bundle-android-macos \
+  --layout android-macos \
+  --work /path/to/private-install \
+  --erase-android
+```
 
-   ```sh
-   tools/build bundle --inputs /path/to/inputs --output /path/to/build --layout macos --serial DEVICE_SERIAL
-   ```
+首次开机默认账户 `erhai`、密码 `yzddmr6`（详见 [docs/FAQ.md](docs/FAQ.md)），进入桌面后请在终端执行 `passwd` 修改密码。
 
-2. **安装**：不带 `--erase-android` 时仅预览操作，不写入；确认无误后加上该参数执行。安装器在写入前会将分区表与启动分区备份到主机。
+### 4. 离线回归测试
+```sh
+python3 tests/installer/test_opd2409_port.py -v
+python3 -m unittest boot/menu/test_config.py -v
+python3 -m unittest tests/installer/test_install.py
+```
 
-   ```sh
-   python3 tools/install --serial DEVICE_SERIAL --bundle /path/to/build/bundle-macos \
-     --layout macos --work /path/to/private-install --erase-android
-   ```
+---
 
-3. **首次启动**：开机默认进入 macOS（多系统布局显示 UniXNU 启动菜单，单系统布局可在开机时按住音量键打开菜单）。默认账户和密码见 [FAQ](docs/FAQ.md#默认账户和密码是什么)，首次登录后请及时修改。
+## 审计与移植文档
 
-多系统安装、升级与恢复 Android，见[安装、升级与恢复](docs/INSTALL.md)。
+- [DEVICE_AUDIT.md](DEVICE_AUDIT.md)：OPPO Pad 4 Pro（OPD2409）只读硬件、6 LUN GPT、15 项固件比对与实机探针审计
+- [HARDWARE_DIFF.md](HARDWARE_DIFF.md)：OPD2409 与 OPD2413 硬件差异及上游 GPU/WindowServer 修复核查
+- [PORTING_PLAN.md](PORTING_PLAN.md)：阶段一至阶段四全周期移植与实机验证记录
+- [RECOVERY_PLAN.md](RECOVERY_PLAN.md)：安全红线、冷备份清单与救砖/恢复原厂 Android 方案
+- [docs/BUILD.md](docs/BUILD.md) · [docs/INSTALL.md](docs/INSTALL.md) · [docs/FAQ.md](docs/FAQ.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-## 常见问题
+---
 
-- [支持哪些机型](docs/FAQ.md#支持哪些机型)（支持 OPD2413 256 GB / 512 GB 与 12 GB / 16 GB 内存；支持自定义 Android / Linux 分区大小）
-- [会清空数据吗，能装回 Android 吗](docs/FAQ.md#会清空数据吗能装回-android-吗)（会清空全部用户数据，可用主机备份运行 `tools/install restore-android` 恢复）
-- [为什么要自己构建，不提供下载](docs/FAQ.md#为什么要自己构建不提供下载)（含 Apple 文件与 GPL/APSL 链接限制，构建产物不可分发）
-- [能用 App Store 和 iCloud 吗](docs/FAQ.md#能用-app-store-和-icloud-吗)（App Store 与基础 iCloud 服务均已支持；不支持依赖安全芯片的高级数据保护）
-- [如何升级到新版本](docs/INSTALL.md#升级)（构建新安装包后运行 `tools/install update`，保留用户文件与设置；`stage0` 或 UEFI 有更新时会自动无损重挂 `boot_a`）
-- [装坏了怎么救](docs/FAQ.md#装坏了怎么救)（原厂引导程序不变，随时可进 fastboot，并有自动回退与续跑恢复）
+## 致谢与许可
 
-完整问答见 [FAQ](docs/FAQ.md)。遇到问题请提交 [Issue](../../issues)；参与开发请阅读 [CONTRIBUTING](CONTRIBUTING.md)；安全问题请见 [SECURITY](SECURITY.md)。
-
-## 工作原理
-
-主机侧由 `tools/build` 在本地组装来自 Apple 官方的 macOS 系统、开源 XNU 内核补丁、原生驱动与项目映像，再由 `tools/install` 经 USB 写入专用 macOS 分区。平板原厂引导链（XBL → ABL，Gunyah 留在 EL2）保持不变；`boot_a` 的 Stage 0 启动内置 UEFI 与 `UniXNU.efi` 菜单，经 DarwinBoot 在 EL1 运行 XNU 与原生驱动并进入 macOS 桌面，同时支持与 Android、Ubuntu 共存。
-
-驱动参照本机型的主线 Linux 移植 [linux-sm8750](https://github.com/yzddmr6/linux-sm8750) 实现；完整启动流程、仓库分层与各子系统参照见[架构](docs/ARCHITECTURE.md)。
-
-## 赞助
-
-将 macOS 移植到全新的移动平台，需要从零实现内核补丁与设备驱动，并在真机上反复调试验证，难度和工作量都很大。本项目由作者独立开发与维护，如果它对你有帮助，欢迎通过捐赠为项目加速。完全自愿，感谢支持。
-
-感谢每一位捐赠者的支持，名单见[捐赠者名单](SPONSORS.md)。
-
-技术文章发布于公众号「熵减矩阵」。
-
-<div align="center">
-<table>
-<tr><th>微信赞赏</th><th>公众号：熵减矩阵</th></tr>
-<tr>
-<td align="center"><img src="docs/images/sponsor-wechat.png" height="260" alt="微信赞赏码"></td>
-<td align="center"><img src="docs/images/wechat-official-account.png" height="260" alt="公众号：熵减矩阵"></td>
-</tr>
-</table>
-</div>
-
-## 致谢
-
-本项目使用了以下项目的代码或设计：UniXNU、Leo Zhang 的 UniXNU-xiaomipad8pro、Droid-VM、Mesa（Turnip）、SunUEFI，以及多个 SM8750 设备的社区移植。完整来源与许可见 [NOTICE](NOTICE)。
-
-## 许可
-
-原创代码采用 BSD-2-Clause-Patent，XNU 补丁采用 APSL-2.0，取自 Linux 的代码采用 GPL-2.0-only，Mesa/Turnip 补丁采用 MIT，项目图片采用 CC-BY-4.0。以各文件的 SPDX 标识为准，全文见 [LICENSES/](LICENSES/)，第三方来源与随仓原厂固件的说明见 [NOTICE](NOTICE)。本仓库仅发布源码，构建产物不可分发，原因见 [FAQ](docs/FAQ.md)。
+- 本项目基于 [`yzddmr6/onepluspad-2pro-macos`](https://github.com/yzddmr6/onepluspad-2pro-macos)（`v0.10.0`）二次开发，核心 XNU 补丁、原生驱动、UEFI/UniXNU 启动链与安装器框架均源自上游作者及其引用项目（UniXNU、Leo Zhang 的 UniXNU-xiaomipad8pro、Droid-VM、Mesa/Turnip、SunUEFI 等），完整来源与许可声明见 [NOTICE](NOTICE)。
+- 原创代码采用 BSD-2-Clause-Patent，XNU 补丁采用 APSL-2.0，取自 Linux 的代码采用 GPL-2.0-only，Mesa/Turnip 补丁采用 MIT，项目图片采用 CC-BY-4.0。以各文件 SPDX 标识及 [LICENSES/](LICENSES/) 全文为准。本仓库仅发布源码，不提供也不分发任何构建产物与 Apple 二进制文件。
 
 ## 免责声明
 
 <details>
 <summary>下载、构建、安装或使用本项目，即表示你已阅读并同意以下条款（点击展开）</summary>
 
-- 本项目是实验性的预览版，按“现状”提供，不附带任何明示或默示的担保，包括但不限于适销性、特定用途适用性和不侵权的担保。
-- 解锁 Bootloader、重新分区和安装第三方系统都有风险，可能导致数据全部丢失、平板无法启动、失去保修，或带来其他损失。你需要自己判断是否接受这些风险，并在安装前自行备份。
-- 无论在什么情况下，作者和贡献者都不对因安装或使用本项目而产生的任何直接或间接损失承担责任，也不提供售后支持。
-- 不同意这些条款，请不要安装。
-- 本项目与 Apple、Qualcomm、OnePlus 都没有关联，也没有得到它们的认可。macOS 是 Apple Inc. 的商标。本仓库不包含、也不分发 Apple 的二进制文件和 macOS 系统文件；系统文件由你在本地从 Apple 获取，使用时须遵守 Apple 的软件许可协议，是否符合由你自己确认。
+- 本项目为实验性独立适配版本，按“现状”提供，不附带任何明示或默示担保。
+- 解锁 Bootloader、重新分区和安装第三方系统存在风险，可能导致数据丢失、设备无法启动或失去保修。请自行评估风险并在操作前完成完整备份。
+- 在任何情况下，本项目维护者、上游作者及贡献者均不对因使用本项目导致的任何直接或间接损失承担责任。
+- 本项目与 Apple、Qualcomm、OPPO、OnePlus 均无关联，也未获得其认可。macOS 是 Apple Inc. 的商标。本仓库不包含也不分发任何 Apple 二进制文件与 macOS 系统文件，所有 Apple 文件均由用户在本地自行合法获取并遵守其软件许可协议。
 
 </details>

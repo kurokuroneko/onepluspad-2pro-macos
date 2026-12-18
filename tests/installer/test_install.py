@@ -1627,6 +1627,32 @@ class Acceptance(unittest.TestCase):
                 self.assertEqual(app.channel.files['/run/esp/EFI/DARWIN/BOOT.PREV.BIN'], b'old payload')
                 self.assertEqual(app.channel.files['/run/esp/EFI/DARWIN/BOOT.BIN'], app.file('payload').read_bytes())
 
+    def test_update_android_v4_rejection_trials_matching_v2(self):
+        layout = 'android-linux-macos'
+        bundle, manifest = self.make_bundle(layout, self.root / 'oppo-v2-update')
+        changed = bytearray(self.stage0_bytes)
+        changed[0] = 0xAA
+        (bundle / 'stage0').write_bytes(changed)
+        manifest['files']['stage0']['sha256'] = sha(changed)
+        (bundle / 'install.json').write_text(json.dumps(manifest))
+        app = self.app(action='update', apply=True, layout=layout, bundle=bundle)
+        # update takes its layout from the bundle, even if the CLI default is macos.
+        app.args.layout = 'macos'
+        run = app.fb.run
+
+        def reject_v4(*args):
+            if args[0] == 'boot' and Path(args[1]).name == 'boot-target.img':
+                raise subprocess.CalledProcessError(1, args, "FAILED (remote: 'Invalid Parameter')")
+            return run(*args)
+
+        with patch.object(app.fb, 'run', reject_v4):
+            self.run_app(app)
+        self.assertTrue(any(c[0] == 'boot' and c[1].endswith('boot-v2-trial.img') for c in app.fb.commands))
+        self.assertEqual(app.fb.trial_boots, 1)
+        self.assertEqual(app.channel.live['boot_a'], (app.work / 'boot-target.img').read_bytes())
+        self.assertEqual(HOOK['inspect_hooked_boot'](app.channel.live['boot_a'])['have_android'], 1)
+        self.assertFalse([c for c in app.fb.commands if 'erase' in c or MACOS_NAME in c])
+
     @both_formats
     def test_update_boot_a_rollback_and_readback_failure(self):
         other_shim = make_arm64_image(b'other-bootshim', size=4096, image_size=4096, efi_stub=False)

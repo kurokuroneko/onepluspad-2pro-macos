@@ -364,6 +364,11 @@ class SystemDiskStoreTest(unittest.TestCase):
 
 class ScopedKeysAndInputVerificationTest(unittest.TestCase):
     def setUp(self):
+        # run_path shares imports across temporary repos. boards captures
+        # its repo at import time, so give each simulated CLI a fresh copy.
+        self.enterContext(patch.dict(sys.modules))
+        sys.modules.pop('boards', None)
+        self.enterContext(patch.object(sys, 'path', sys.path.copy()))
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
