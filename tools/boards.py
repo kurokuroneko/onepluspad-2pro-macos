@@ -54,11 +54,15 @@ def _load_spec(board_dir: Path) -> BoardSpec:
     model_substrings = tuple(inst.get('model_substrings', default_substrings))
 
     gop_toml = board_dir / 'gop.toml'
+    if board_id == "opd2409" and not gop_toml.is_file():
+        raise ValueError(f"Missing OPD2409 GOP profile: {gop_toml}")
     if not gop_toml.is_file():
         gop_toml = BOARDS_DIR / DEFAULT_BOARD / 'gop.toml'
 
     dts_name = board_meta.get('dts', f'{board_id}.dts')
     dts = board_dir / dts_name
+    if board_id == "opd2409" and not dts.is_file():
+        raise ValueError(f"Missing OPD2409 device tree: {dts}")
     if not dts.is_file():
         fallback_dts = board_dir / 'erhai.dts'
         dts = fallback_dts if fallback_dts.is_file() else (BOARDS_DIR / DEFAULT_BOARD / 'erhai.dts')

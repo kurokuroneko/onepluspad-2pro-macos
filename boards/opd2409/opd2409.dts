@@ -9,7 +9,7 @@
     compatible = "oppo,opd2409", "oneplus,erhai", "qcom,sm8750";
     memory@0 {
         device_type = "memory";
-        // Staging fills in the DDR banks from the target bootloader map.
+        // DarwinLoader sets RAM from the live ABL device tree.
         /* XNU_RAM_REG */
     };
     reserved-memory {
